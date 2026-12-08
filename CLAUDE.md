@@ -23,11 +23,15 @@ before it meets the real file. "Omit" only marks a column; it never hides it fro
 
 ## Look and feel
 
-Plain, accessible, form-style design (Dec 2026 · PR #5) so other teachers can use it: light theme, dark navy
-top bar, black-bordered inputs with labels and hint text, yellow focus ring, numbered `section.step` blocks,
-no gradients, emoji, rounded cards or accent colours. Examples and placeholders are generic (a school
-library loans dataset), not tied to Regan's own projects. Keep new UI text in that plain style: short
-sentences, no symbols like ⚠ or ✕ (use words), buttons that say what they do.
+Styled as a printed official form, "Form DS1" (Dec 2026 · PR #5), so any teacher can use it: a paper sheet
+on a warm grey background with a thin oxblood band down the left, serif (Georgia) headings, a reference box
+top right (DS1, spec version, "Invented only", "This browser"), numbered parts ("Part 1" black label + title
+in a ruled box) and numbered questions (1.1, 1.2…), cream fill-in boxes with thin black borders, ruled tables,
+a "Do not enter real data" box in oxblood, a red "NOT USED" stamp on omitted rows, and a double-ruled footer.
+Colours: ink #1b1b1b, paper #fffefa, desk #e7e3da, accent oxblood #8c1d18 (used sparingly). No gradients,
+emoji, rounded cards or bright accents. Examples are generic (school library loans), not tied to Regan's own
+projects. UI text: short plain sentences, words not symbols (no ⚠ or ✕), buttons say what they do.
+**If spec_version changes, also update the "Spec version" row in the DS1 box** (it is hard-coded in the HTML).
 
 ## User flow (5 steps in `public/index.html`)
 
@@ -42,13 +46,13 @@ sentences, no symbols like ⚠ or ✕ (use words), buttons that say what they do
    (default 3, add/remove). Rows update live from step 2. Typed examples follow their column by name,
    then by position (so fixing a typo in a name keeps them); removed columns are kept in `exStash` for
    the current spec so pasting them back restores their examples. If step 4 exists, a header change
-   shows "The headings have changed. Select Check columns to update step 4." (the "Check columns"
+   shows "The headings have changed. Select Check columns to update Part 4." (the "Check columns"
    button, `#btnAnalyse`, runs the analysis).
 4. **Check each column** – inferred type, meaning, rules, null %, unique, personal data. Manual edits to
    type/rules/unique/personal are remembered (`*Edited` flags) and survive re-analysing.
 5. **Output** – JSON or Markdown preview, Download (`<slug>.dataspec.json|md`), Copy, Save to app.
 
-Top bar: "Start a new spec" (`#btnNew`), "Import a spec file" (`#btnImport`, re-opens a `.dataspec.json`).
+Toolbar under the form header: "Start a new form" (`#btnNew`), "Import a spec file" (`#btnImport`, re-opens a `.dataspec.json`).
 Saved specs (localStorage key `dataspec.saved.v1`) are in a collapsible "Your saved specs" panel above step 1,
 with Open and Delete (Delete asks to confirm). Footer states that nothing leaves the browser.
 
@@ -58,7 +62,7 @@ with Open and Delete (Delete asks to confirm). Footer states that nothing leaves
 public/
   index.html            Whole app: HTML + CSS + JS in one file, no build step, no dependencies
   sw.js                 Service worker – network-first, cache fallback for offline. CACHE name = version
-  manifest.webmanifest  PWA manifest (standalone, navy theme colour, icons)
+  manifest.webmanifest  PWA manifest (standalone, ink theme colour, icons)
   icon-192.png / icon-512.png   Maskable icons (generated with Pillow – simple grid motif)
 wrangler.jsonc          Cloudflare Worker config: static assets from ./public + custom domain
 README.md               Short public readme
@@ -148,7 +152,7 @@ Cases worth keeping in that script (all checked by hand-written Playwright runs 
   character by character.
 - Renaming a column keeps its examples (positional match); reordering keeps them (name match); clearing
   the header then pasting it back restores examples.
-- After analysing, changing the header shows "The headings have changed. Select Check columns to update step 4." (the "Check columns"
+- After analysing, changing the header shows "The headings have changed. Select Check columns to update Part 4." (the "Check columns"
    button, `#btnAnalyse`, runs the analysis).
 - All chips start selected (`aria-pressed="true"`); toggling a chip keeps its row and examples in step 3,
   sets `omit` in the export, lists it in `generation.omitted_columns`; un-omitting after analysing updates
@@ -162,7 +166,7 @@ Cases worth keeping in that script (all checked by hand-written Playwright runs 
   header" button removed).
 - Dec 2026 · PR #2: header chips toggle columns as omitted; spec_version 1.1.
 - Dec 2026 · PR #3: omitted columns stay in step 3 with examples and are generated from them (not placeholders).
-- Dec 2026 · PR #5: redesigned as a plain professional form for any teacher; generic library-loans examples;
+- Dec 2026 · PR #5: restyled as an official-looking form (Form DS1) for any teacher; generic library-loans examples;
   example buttons now hidden until a header is pasted. No spec format change.
 
 ## Ideas / roadmap (not committed to – check with Regan)
