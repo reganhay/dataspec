@@ -22,7 +22,9 @@ multi-cell pastes into the example grid are blocked, and personal-data columns a
 1. **Describe the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
 2. **Paste the header row** – read live as you paste or type (150 ms debounce, no button). Detects the
    delimiter (tab/comma/semicolon/pipe), shows numbered column chips, flags blank/duplicate names
-   (renamed `column_N` / `name_2`).
+   (renamed `column_N` / `name_2`). Chips start highlighted; clicking one omits that column (greyed,
+   struck through, `omitted` Set of names). Omitted columns leave the step 3 grid (typed examples kept),
+   show dimmed as "(omitted)" in step 4, are never flagged personal, and stay in the export with `omit: true`.
 3. **Type made-up examples** – always visible on the same page; grid of one row per column × N examples
    (default 3, add/remove). Rows update live from step 2. Typed examples follow their column by name,
    then by position (so fixing a typo in a name keeps them); removed columns are kept in `exStash` for
@@ -49,7 +51,7 @@ CLAUDE.md               This file
 
 ### Key JS pieces (index.html)
 
-- State: `headers[]`, `exRows[row][col]`, `exStash{name: values[]}`, `cols[]` (per-column spec), `currentId`, `view` ('json'|'md').
+- State: `headers[]`, `exRows[row][col]`, `exStash{name: values[]}`, `omitted` (Set of names), `cols[]` (per-column spec), `currentId`, `view` ('json'|'md').
 - Parsing: `detectDelim()`, `splitLine()` (handles quoted CSV fields).
 - Inference: `inferType(name, values)` uses header-name keywords + regex (`RX`) over all examples.
   Types: integer, decimal, percentage, currency, boolean, date, datetime, time, email, phone, postcode,
@@ -60,21 +62,29 @@ CLAUDE.md               This file
   box into `min/max`, `format`, `pattern`, `allowed_values` or `notes`.
 - Saving: `snapshot()` / `restore()` (restore also upgrades old saves that stored raw `ex` text).
 
-## Spec format (spec_version "1.0")
+## Spec format (spec_version "1.1")
 
 ```jsonc
 {
-  "spec_version": "1.0",
+  "spec_version": "1.1",
   "dataset": { "name", "description", "row_meaning", "realism_rules", "created" },
   "file_format": { "type": "csv", "delimiter": ",", "header_row": true, "encoding": "utf-8", "column_order": [] },
   "columns": [{
-    "name", "type", "description", "example_values": [],
+    "name", "type", "description",
+    "omit",            // 1.1: true = in the real file but not used; "omit_note" added, example_values empty
+    "example_values": [],
     // optional, from rules: "min", "max", "format", "pattern", "pattern_key", "allowed_values", "notes"
     "nullable", "null_percent", "unique", "personal_data", "faker_hint"
   }],
-  "generation": { "default_rows", "locale", "seed": 42, "personal_data_columns": [], "instructions_for_ai": [] }
+  "generation": { "default_rows", "locale", "seed": 42, "personal_data_columns": [],
+                  "omitted_columns": [],   // 1.1
+                  "instructions_for_ai": [] }
 }
 ```
+
+Version history: 1.0 original. 1.1 (Dec 2026) adds `omit` / `omit_note` per column and
+`generation.omitted_columns`. Omitted columns are generated with placeholder values (the real file has
+them, so project code that drops them gets tested). Import treats 1.0 specs as having nothing omitted.
 
 If you change the format: bump `spec_version`, keep Import able to read older versions.
 

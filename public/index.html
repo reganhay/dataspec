@@ -61,9 +61,14 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-left:6px}
 .warn{color:var(--warn);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
-.chip b{color:var(--muted);font-weight:500;margin-right:4px}
+.chip{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(94,234,212,.14);border:1px solid var(--accent);color:var(--text);cursor:pointer}
+.chip:hover{filter:brightness(1.15)}
+.chip b{color:var(--accent);font-weight:500;margin-right:4px}
 .chip.bad{border-color:var(--bad);color:var(--bad)}
+.chip.off{background:transparent;border-color:var(--line);color:var(--muted);text-decoration:line-through}
+.chip.off b{color:var(--muted)}
+tr.omitrow td{opacity:.45}
+tr.omitrow td.col::after{content:" (omitted)";font-weight:400;font-family:system-ui,sans-serif;font-size:11px;color:var(--muted)}
 table.extable{min-width:0}
 table.extable td.col{width:1%;padding-right:14px}
 table.extable td input{min-width:140px}
@@ -103,7 +108,7 @@ table.extable td input{min-width:140px}
 
   <div class="card">
     <h3><span class="step">2</span>Paste the header row</h3>
-    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe). Step 3 updates as you paste or type.</p>
+    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe). Step 3 updates as you paste or type. Click a column to omit it from the examples (it stays in the file, marked as omitted).</p>
     <label for="hdr">Header row</label>
     <textarea id="hdr" rows="2" placeholder="PupilID	Year	DOB	Safe	Healthy	Comment"></textarea>
     <div class="actions">
@@ -116,6 +121,7 @@ table.extable td input{min-width:140px}
     <h3><span class="step">3</span>Type some made-up example values</h3>
     <p class="hint">Type invented values in the same style as the real data. <b>Don't paste real data here</b> — use the format, not real people's details. Two or three examples per column give better guesses for ranges and categories.</p>
     <p class="empty" id="exEmpty">Paste a header row in step 2 and its columns will appear here.</p>
+    <p class="status" id="exOmitNote"></p>
     <div class="tblwrap" id="exWrap"><table class="extable">
       <thead id="exHead"></thead>
       <tbody id="exBody"></tbody>
@@ -160,6 +166,8 @@ const STORE = 'dataspec.saved.v1';
 let cols = [];          // [{name, examples[], type, description, rules, nullPct, unique, pii}]
 let headers = [];       // column names from step 2
 let exRows = [];        // typed example rows: exRows[row][col]
+let omitted = new Set(); // column names deselected in step 2: kept in the spec, marked omit, no examples
+let badChips = new Set(); // chip indexes whose names were blank or duplicated
 let view = 'json';
 let currentId = null;
 
@@ -258,8 +266,8 @@ function stashEx(){ headers.forEach((h,i)=>{ exStash[h]=exRows.map(r=>r[i]??'');
 function readHeader(){
   const first=$('#hdr').value.replace(/\r/g,'').split('\n').find(l=>l.trim());
   if(!first){
-    stashEx(); headers=[];
-    $('#hdrStatus').textContent=''; $('#hdrChips').innerHTML='';
+    stashEx(); headers=[]; badChips=new Set();
+    $('#hdrStatus').textContent=''; renderChips();
     renderEx(); return;
   }
   const d=detectDelim(first);
@@ -273,8 +281,8 @@ function readHeader(){
   if(blanks) msg+=` ⚠ ${blanks} blank name${blanks>1?'s were':' was'} given a placeholder.`;
   if(dups) msg+=` ⚠ ${dups} duplicate name${dups>1?'s were':' was'} renamed.`;
   $('#hdrStatus').textContent=msg;
-  $('#hdrChips').innerHTML=fixed.map((n,i)=>`<span class="chip${n!==splitLine(first,d)[i]?' bad':''}"><b>${i+1}</b>${esc(n)}</span>`).join('');
-  if(fixed.length===headers.length && fixed.every((n,i)=>n===headers[i])) return;  // nothing changed
+  const raw=splitLine(first,d); badChips=new Set(fixed.map((n,i)=>n!==raw[i]?i:-1).filter(i=>i>=0));
+  if(fixed.length===headers.length && fixed.every((n,i)=>n===headers[i])){ renderChips(); return; }  // nothing changed
   // carry typed examples over to the new header
   const oldHeaders=headers, oldCols=oldHeaders.map((h,i)=>exRows.map(r=>r[i]??''));
   const used=new Set(fixed.map(n=>oldHeaders.indexOf(n)).filter(i=>i>=0));
@@ -285,6 +293,8 @@ function readHeader(){
   });
   stashEx();
   headers=fixed;
+  omitted=new Set([...omitted].filter(n=>headers.includes(n)));
+  renderChips();
   const n=Math.max(exRows.length,3);
   exRows=Array.from({length:n},(_,r)=>headers.map((h,c)=>source[c][r]??''));
   if(cols.length) $('#parseStatus').textContent='Header changed — press Analyse columns to update step 4.';
@@ -292,12 +302,28 @@ function readHeader(){
 }
 let hdrTimer;
 $('#hdr').addEventListener('input',()=>{ clearTimeout(hdrTimer); hdrTimer=setTimeout(readHeader,150); });
+// Column chips: highlighted = used; click to omit (greyed out) or bring back.
+function renderChips(){
+  $('#hdrChips').innerHTML=headers.map((n,i)=>{
+    const off=omitted.has(n);
+    return `<button type="button" class="chip${badChips.has(i)?' bad':''}${off?' off':''}" data-col="${esc(n)}" aria-pressed="${!off}" title="${off?'Omitted — click to use this column again':'Click to omit this column from the examples'}"><b>${i+1}</b>${esc(n)}</button>`;
+  }).join('');
+}
+$('#hdrChips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  const n=b.dataset.col; omitted.has(n)?omitted.delete(n):omitted.add(n);
+  renderChips(); renderEx();
+  if(cols.length){ cols.forEach(c=>{ c.omit=omitted.has(c.name); if(c.omit) c.pii=false; else if(!c.piiEdited) c.pii=isPII(c.name,c.type); }); renderCols(); render(); }
+});
 // ---- step 3: typed examples ----
 function renderEx(){
-  const has=headers.length>0;
-  $('#exEmpty').hidden=has; $('#exWrap').hidden=!has; $('#exActions').hidden=!has;
+  const has=headers.length>0, used=headers.map((h,i)=>i).filter(i=>!omitted.has(headers[i]));
+  $('#exEmpty').hidden=has; $('#exWrap').hidden=!used.length; $('#exActions').hidden=!used.length;
+  const k=headers.length-used.length;
+  $('#exOmitNote').textContent= !has||!k ? '' : !used.length ? 'Every column is omitted — click a column in step 2 to use it again.'
+    : `${k} column${k>1?'s':''} omitted: ${headers.filter(h=>omitted.has(h)).join(', ')}. ${k>1?'They stay':'It stays'} in the file, marked as omitted.`;
   $('#exHead').innerHTML=`<tr><th>Column</th>${exRows.map((_,r)=>`<th>Example ${r+1}</th>`).join('')}</tr>`;
-  $('#exBody').innerHTML=headers.map((h,i)=>`<tr><td class="col">${esc(h)}</td>${exRows.map((row,r)=>
+  $('#exBody').innerHTML=used.map(i=>`<tr><td class="col">${esc(headers[i])}</td>${exRows.map((row,r)=>
     `<td><input data-r="${r}" data-c="${i}" value="${esc(row[i]??'')}" autocomplete="off"></td>`).join('')}</tr>`).join('');
 }
 $('#exBody').addEventListener('input',e=>{const el=e.target; if(el.dataset.r!=null) exRows[+el.dataset.r][+el.dataset.c]=el.value;});
@@ -314,16 +340,17 @@ function analyse(){
   if(!headers.length){ readHeader(); if(!headers.length) return; }
   const old=Object.fromEntries(cols.map(c=>[c.name,c]));
   cols=headers.map((name,i)=>{
-    const examples=exRows.map(r=>(r[i]??'').trim()).filter(x=>x!=='');
+    const omit=omitted.has(name);
+    const examples=omit ? [] : exRows.map(r=>(r[i]??'').trim()).filter(x=>x!=='');
     const o=old[name];
     const type=o&&o.typeEdited ? o.type : inferType(name,examples);
     const rules=o&&o.rulesEdited ? o.rules : suggestRules(type,examples);
-    return {name, examples, type, rules,
+    return {name, examples, type, rules, omit,
       description:o?o.description:'', nullPct:o?o.nullPct:0,
-      unique:o&&o.uniqueEdited?o.unique:type==='id', pii:o&&o.piiEdited?o.pii:isPII(name,type),
+      unique:o&&o.uniqueEdited?o.unique:type==='id', pii:omit?false:o&&o.piiEdited?o.pii:isPII(name,type),
       typeEdited:o?.typeEdited, rulesEdited:o?.rulesEdited, uniqueEdited:o?.uniqueEdited, piiEdited:o?.piiEdited};
   });
-  const empty=cols.filter(c=>!c.examples.length).length;
+  const empty=cols.filter(c=>!c.omit && !c.examples.length).length;
   $('#parseStatus').textContent= empty ? `⚠ ${empty} column${empty>1?'s have':' has'} no example — its type is a guess from the name only.` : 'Analysed.';
   renderCols(); render();
   $('#colsCard').scrollIntoView({behavior:'smooth',block:'start'});
@@ -331,9 +358,9 @@ function analyse(){
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function renderCols(){
   $('#colsCard').hidden=!cols.length; $('#outCard').hidden=!cols.length;
-  $('#colBody').innerHTML=cols.map((c,i)=>`<tr>
+  $('#colBody').innerHTML=cols.map((c,i)=>`<tr${c.omit?' class="omitrow"':''}>
     <td class="col">${esc(c.name)}</td>
-    <td class="ex" title="${esc(c.examples.join(' | '))}">${esc(c.examples[0]??'')}</td>
+    <td class="ex" title="${esc(c.examples.join(' | '))}">${c.omit?'—':esc(c.examples[0]??'')}</td>
     <td><select data-i="${i}" data-k="type">${TYPES.map(t=>`<option${t===c.type?' selected':''}>${t}</option>`).join('')}</select></td>
     <td><input data-i="${i}" data-k="description" value="${esc(c.description)}" placeholder="What this column means"></td>
     <td><input data-i="${i}" data-k="rules" value="${esc(c.rules)}" placeholder="e.g. 1-5 or S1,S2,S3"></td>
@@ -348,7 +375,7 @@ $('#colBody').addEventListener('input',e=>{
   if(['type','rules','unique','pii'].includes(k)) cols[i][k+'Edited']=true;   // keep manual changes on re-analyse
   if(k==='type'){
     if(!cols[i].rulesEdited) cols[i].rules=suggestRules(el.value,cols[i].examples);
-    if(!cols[i].piiEdited) cols[i].pii=isPII(cols[i].name,el.value);
+    if(!cols[i].piiEdited && !cols[i].omit) cols[i].pii=isPII(cols[i].name,el.value);
     renderCols();
   }
   render();
@@ -367,10 +394,12 @@ function parseRules(type, rules){
   out.notes=r; return out;
 }
 function slug(s){return (s||'dataset').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'dataset';}
+// What the generator should do with omitted columns (spec 1.1+).
+const OMIT_NOTE='Omitted from this project: keep it in the file (the real data has it) with simple invented placeholder values. Project code must drop or ignore it.';
 function buildSpec(){
-  const piiCols=cols.filter(c=>c.pii).map(c=>c.name);
+  const piiCols=cols.filter(c=>c.pii&&!c.omit).map(c=>c.name), omitCols=cols.filter(c=>c.omit).map(c=>c.name);
   return {
-    spec_version:'1.0',
+    spec_version:'1.1',
     dataset:{
       name:$('#dsName').value.trim()||'Untitled dataset',
       description:$('#dsDesc').value.trim(),
@@ -381,21 +410,24 @@ function buildSpec(){
     file_format:{type:'csv', delimiter:',', header_row:true, encoding:'utf-8', column_order:cols.map(c=>c.name)},
     columns:cols.map(c=>({
       name:c.name, type:c.type, description:c.description,
-      example_values:[...new Set(c.examples.filter(x=>x!==''))].slice(0,5),
+      omit:!!c.omit, ...(c.omit?{omit_note:OMIT_NOTE}:{}),
+      example_values:c.omit?[]:[...new Set(c.examples.filter(x=>x!==''))].slice(0,5),
       ...parseRules(c.type,c.rules),
-      nullable:c.nullPct>0, null_percent:c.nullPct, unique:!!c.unique, personal_data:!!c.pii,
+      nullable:c.nullPct>0, null_percent:c.nullPct, unique:!!c.unique, personal_data:!c.omit&&!!c.pii,
       faker_hint:FAKER[c.type]
     })),
     generation:{
       default_rows:+$('#dsRows').value||200, locale:$('#dsLocale').value.trim()||'en_GB', seed:42,
       personal_data_columns:piiCols,
+      omitted_columns:omitCols,
       instructions_for_ai:[
         'Generate synthetic rows that match every column\'s type, rules, example style and null_percent.',
         'Keep column names and column_order exactly as given; output CSV with a header row unless asked otherwise.',
         'Respect unique columns, allowed_values, min/max and date formats exactly.',
         'Follow dataset.realism_rules and keep values plausible together within a row (e.g. age vs year group).',
         'Never use real people\'s details: personal_data columns must be fully invented.',
-        'Prefer a reusable Python script (Faker + pandas, seeded) so the data can be regenerated.'
+        'Prefer a reusable Python script (Faker + pandas, seeded) so the data can be regenerated.',
+        ...(omitCols.length?['Columns with omit: true are not used by the project but exist in the real file: still include them in column_order with simple placeholder values, so the project code that drops them is tested.']:[])
       ]
     }
   };
@@ -406,11 +438,12 @@ function toMarkdown(s){
   if(s.dataset.description) L.push(s.dataset.description,'');
   if(s.dataset.realism_rules) L.push(`**Realism rules:** ${s.dataset.realism_rules}`,'');
   L.push(`Format: CSV, header row, UTF-8. Default ${s.generation.default_rows} rows, locale ${s.generation.locale}, seed ${s.generation.seed}.`,'');
-  L.push('| Column | Type | Meaning | Rules | Examples | Null % | Unique | Personal |','|---|---|---|---|---|---|---|---|');
+  if(s.generation.omitted_columns.length) L.push(`**Omitted columns** (in the real file but not used by the project — keep them with placeholder values; code must drop them): ${s.generation.omitted_columns.join(', ')}`,'');
+  L.push('| Column | Type | Meaning | Rules | Examples | Null % | Unique | Personal | Omitted |','|---|---|---|---|---|---|---|---|---|');
   for(const c of s.columns){
     const rules=[c.min!=null?`${c.min}–${c.max}`:'', c.format||'', c.pattern?`pattern ${c.pattern}`:'', c.allowed_values?c.allowed_values.join(', '):'', c.notes||''].filter(Boolean).join('; ');
     const p=x=>String(x).replace(/\|/g,'\\|');
-    L.push(`| ${p(c.name)} | ${c.type} | ${p(c.description||'')} | ${p(rules)} | ${p(c.example_values.join(', '))} | ${c.null_percent} | ${c.unique?'yes':''} | ${c.personal_data?'yes':''} |`);
+    L.push(`| ${p(c.name)} | ${c.type} | ${p(c.description||'')} | ${p(rules)} | ${p(c.example_values.join(', '))} | ${c.null_percent} | ${c.unique?'yes':''} | ${c.personal_data?'yes':''} | ${c.omit?'yes':''} |`);
   }
   L.push('','## Instructions for generating fake data','');
   s.generation.instructions_for_ai.forEach(x=>L.push(`- ${x}`));
@@ -420,8 +453,9 @@ function render(){
   if(!cols.length) return;
   const s=buildSpec();
   $('#outPre').textContent= view==='json' ? JSON.stringify(s,null,2) : toMarkdown(s);
-  const n=s.generation.personal_data_columns.length;
-  $('#piiWarn').textContent= n ? `${n} personal-data column${n>1?'s':''} flagged — only ever generate invented values for these.` : '';
+  const n=s.generation.personal_data_columns.length, k=s.generation.omitted_columns.length;
+  $('#piiWarn').textContent=[n?`${n} personal-data column${n>1?'s':''} flagged — only ever generate invented values for these.`:'',
+    k?`${k} omitted column${k>1?'s':''} — remember to drop ${k>1?'them':'it'} in your code.`:''].filter(Boolean).join(' ');
 }
 $('#tabJson').onclick=()=>{view='json';$('#tabJson').classList.add('on');$('#tabMd').classList.remove('on');render();};
 $('#tabMd').onclick=()=>{view='md';$('#tabMd').classList.add('on');$('#tabJson').classList.remove('on');render();};
@@ -439,17 +473,17 @@ $('#btnDownload').onclick=()=>{
 // ---------- saving ----------
 function loadAll(){try{return JSON.parse(localStorage.getItem(STORE))||[];}catch{return[];}}
 function saveAll(a){try{localStorage.setItem(STORE,JSON.stringify(a));}catch{toast('Could not save');}}
-function snapshot(){return {id:currentId||Date.now().toString(36), name:$('#dsName').value.trim()||'Untitled', desc:$('#dsDesc').value, rel:$('#dsRel').value, rows:$('#dsRows').value, locale:$('#dsLocale').value, hdr:$('#hdr').value, headers, exRows, cols};}
+function snapshot(){return {id:currentId||Date.now().toString(36), name:$('#dsName').value.trim()||'Untitled', desc:$('#dsDesc').value, rel:$('#dsRel').value, rows:$('#dsRows').value, locale:$('#dsLocale').value, hdr:$('#hdr').value, headers, exRows, cols, omitted:[...omitted]};}
 function restore(s){
   currentId=s.id; exStash={}; clearTimeout(hdrTimer); $('#dsName').value=s.name==='Untitled'?'':(s.name||''); $('#dsDesc').value=s.desc||''; $('#dsRel').value=s.rel||'';
   $('#dsRows').value=s.rows||200; $('#dsLocale').value=s.locale||'en_GB'; $('#hdr').value=s.hdr||'';
-  headers=s.headers||[]; exRows=s.exRows||[];
+  headers=s.headers||[]; exRows=s.exRows||[]; omitted=new Set(s.omitted||[]); badChips=new Set();
   if(!headers.length && s.hdr){ const l=s.hdr.split('\n')[0]; headers=splitLine(l,detectDelim(l)); }
   if(!exRows.length && s.ex){ exRows=s.ex.split('\n').filter(x=>x.trim()).map(l=>splitLine(l,detectDelim(l))); }  // older saves
   if(headers.length && !exRows.length) exRows=[0,1,2].map(()=>headers.map(()=>''));
   cols=s.cols||[];
   $('#hdrStatus').textContent=''; $('#parseStatus').textContent='';
-  $('#hdrChips').innerHTML=headers.map((n,i)=>`<span class="chip"><b>${i+1}</b>${esc(n)}</span>`).join('');
+  renderChips();
   renderEx(); renderCols(); render();
 }
 $('#btnSave').onclick=()=>{const s=snapshot(); currentId=s.id; const a=loadAll().filter(x=>x.id!==s.id); a.unshift(s); saveAll(a); renderSaved(); toast('Saved');};
@@ -473,8 +507,9 @@ $('#fileImport').onchange=async e=>{
     const rulesOf=c=>c.min!=null?`${c.min}-${c.max}`:c.format||(c.pattern?`pattern ${c.pattern}`:'')||(c.allowed_values||[]).join(',')||c.notes||'';
     restore({id:null,name:s.dataset?.name||'',desc:s.dataset?.description||'',rel:s.dataset?.realism_rules||'',rows:s.generation?.default_rows,locale:s.generation?.locale,
       hdr:(s.columns||[]).map(c=>c.name).join('\t'), headers:(s.columns||[]).map(c=>c.name),
+      omitted:(s.columns||[]).filter(c=>c.omit).map(c=>c.name),   // spec 1.0 has no omit field: every column kept
       exRows:Array.from({length:Math.max(3,...(s.columns||[]).map(c=>(c.example_values||[]).length))},(_,r)=>(s.columns||[]).map(c=>(c.example_values||[])[r]??'')),
-      cols:(s.columns||[]).map(c=>({name:c.name,examples:c.example_values||[],type:c.type,description:c.description||'',rules:rulesOf(c),nullPct:c.null_percent||0,unique:!!c.unique,pii:!!c.personal_data,
+      cols:(s.columns||[]).map(c=>({name:c.name,omit:!!c.omit,examples:c.example_values||[],type:c.type,description:c.description||'',rules:rulesOf(c),nullPct:c.null_percent||0,unique:!!c.unique,pii:!!c.personal_data,
         typeEdited:true,rulesEdited:true,uniqueEdited:true,piiEdited:true}))});
     toast('Spec imported');
   }catch{toast('Not a valid spec file');}
