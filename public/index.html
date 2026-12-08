@@ -67,7 +67,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .chip.bad{border-color:var(--bad);color:var(--bad)}
 .chip.off{background:transparent;border-color:var(--line);color:var(--muted);text-decoration:line-through}
 .chip.off b{color:var(--muted)}
-tr.omitrow td{opacity:.45}
+tr.omitrow td.col{color:var(--muted);text-decoration:line-through}
 tr.omitrow td.col::after{content:" (omitted)";font-weight:400;font-family:system-ui,sans-serif;font-size:11px;color:var(--muted)}
 table.extable{min-width:0}
 table.extable td.col{width:1%;padding-right:14px}
@@ -108,7 +108,7 @@ table.extable td input{min-width:140px}
 
   <div class="card">
     <h3><span class="step">2</span>Paste the header row</h3>
-    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe). Step 3 updates as you paste or type. Click a column to omit it from the examples (it stays in the file, marked as omitted).</p>
+    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe). Step 3 updates as you paste or type. Click a column to mark it as omitted (not used by your project). You still give it examples, and it stays in the file, marked as omitted.</p>
     <label for="hdr">Header row</label>
     <textarea id="hdr" rows="2" placeholder="PupilID	Year	DOB	Safe	Healthy	Comment"></textarea>
     <div class="actions">
@@ -166,7 +166,7 @@ const STORE = 'dataspec.saved.v1';
 let cols = [];          // [{name, examples[], type, description, rules, nullPct, unique, pii}]
 let headers = [];       // column names from step 2
 let exRows = [];        // typed example rows: exRows[row][col]
-let omitted = new Set(); // column names deselected in step 2: kept in the spec, marked omit, no examples
+let omitted = new Set(); // column names deselected in step 2: still get examples and stay in the spec, marked omit
 let badChips = new Set(); // chip indexes whose names were blank or duplicated
 let view = 'json';
 let currentId = null;
@@ -306,24 +306,23 @@ $('#hdr').addEventListener('input',()=>{ clearTimeout(hdrTimer); hdrTimer=setTim
 function renderChips(){
   $('#hdrChips').innerHTML=headers.map((n,i)=>{
     const off=omitted.has(n);
-    return `<button type="button" class="chip${badChips.has(i)?' bad':''}${off?' off':''}" data-col="${esc(n)}" aria-pressed="${!off}" title="${off?'Omitted — click to use this column again':'Click to omit this column from the examples'}"><b>${i+1}</b>${esc(n)}</button>`;
+    return `<button type="button" class="chip${badChips.has(i)?' bad':''}${off?' off':''}" data-col="${esc(n)}" aria-pressed="${!off}" title="${off?'Omitted — click to use this column again':'Click to mark this column from the examples'}"><b>${i+1}</b>${esc(n)}</button>`;
   }).join('');
 }
 $('#hdrChips').addEventListener('click',e=>{
   const b=e.target.closest('.chip'); if(!b) return;
   const n=b.dataset.col; omitted.has(n)?omitted.delete(n):omitted.add(n);
   renderChips(); renderEx();
-  if(cols.length){ cols.forEach(c=>{ c.omit=omitted.has(c.name); if(c.omit) c.pii=false; else if(!c.piiEdited) c.pii=isPII(c.name,c.type); }); renderCols(); render(); }
+  if(cols.length){ cols.forEach(c=>{ c.omit=omitted.has(c.name); }); renderCols(); render(); }
 });
 // ---- step 3: typed examples ----
 function renderEx(){
-  const has=headers.length>0, used=headers.map((h,i)=>i).filter(i=>!omitted.has(headers[i]));
-  $('#exEmpty').hidden=has; $('#exWrap').hidden=!used.length; $('#exActions').hidden=!used.length;
-  const k=headers.length-used.length;
-  $('#exOmitNote').textContent= !has||!k ? '' : !used.length ? 'Every column is omitted — click a column in step 2 to use it again.'
-    : `${k} column${k>1?'s':''} omitted: ${headers.filter(h=>omitted.has(h)).join(', ')}. ${k>1?'They stay':'It stays'} in the file, marked as omitted.`;
+  const has=headers.length>0, k=headers.filter(h=>omitted.has(h)).length;
+  $('#exEmpty').hidden=has; $('#exWrap').hidden=!has; $('#exActions').hidden=!has;
+  $('#exOmitNote').textContent= !has||!k ? '' :
+    `${k} column${k>1?'s are':' is'} marked as omitted: ${headers.filter(h=>omitted.has(h)).join(', ')}. Still give ${k>1?'them':'it'} examples — the fake data keeps ${k>1?'these columns':'this column'} so your code can practise dropping ${k>1?'them':'it'}.`;
   $('#exHead').innerHTML=`<tr><th>Column</th>${exRows.map((_,r)=>`<th>Example ${r+1}</th>`).join('')}</tr>`;
-  $('#exBody').innerHTML=used.map(i=>`<tr><td class="col">${esc(headers[i])}</td>${exRows.map((row,r)=>
+  $('#exBody').innerHTML=headers.map((_,i)=>i).map(i=>`<tr${omitted.has(headers[i])?' class="omitrow"':''}><td class="col">${esc(headers[i])}</td>${exRows.map((row,r)=>
     `<td><input data-r="${r}" data-c="${i}" value="${esc(row[i]??'')}" autocomplete="off"></td>`).join('')}</tr>`).join('');
 }
 $('#exBody').addEventListener('input',e=>{const el=e.target; if(el.dataset.r!=null) exRows[+el.dataset.r][+el.dataset.c]=el.value;});
@@ -341,16 +340,16 @@ function analyse(){
   const old=Object.fromEntries(cols.map(c=>[c.name,c]));
   cols=headers.map((name,i)=>{
     const omit=omitted.has(name);
-    const examples=omit ? [] : exRows.map(r=>(r[i]??'').trim()).filter(x=>x!=='');
+    const examples=exRows.map(r=>(r[i]??'').trim()).filter(x=>x!=='');
     const o=old[name];
     const type=o&&o.typeEdited ? o.type : inferType(name,examples);
     const rules=o&&o.rulesEdited ? o.rules : suggestRules(type,examples);
     return {name, examples, type, rules, omit,
       description:o?o.description:'', nullPct:o?o.nullPct:0,
-      unique:o&&o.uniqueEdited?o.unique:type==='id', pii:omit?false:o&&o.piiEdited?o.pii:isPII(name,type),
+      unique:o&&o.uniqueEdited?o.unique:type==='id', pii:o&&o.piiEdited?o.pii:isPII(name,type),
       typeEdited:o?.typeEdited, rulesEdited:o?.rulesEdited, uniqueEdited:o?.uniqueEdited, piiEdited:o?.piiEdited};
   });
-  const empty=cols.filter(c=>!c.omit && !c.examples.length).length;
+  const empty=cols.filter(c=>!c.examples.length).length;
   $('#parseStatus').textContent= empty ? `⚠ ${empty} column${empty>1?'s have':' has'} no example — its type is a guess from the name only.` : 'Analysed.';
   renderCols(); render();
   $('#colsCard').scrollIntoView({behavior:'smooth',block:'start'});
@@ -360,7 +359,7 @@ function renderCols(){
   $('#colsCard').hidden=!cols.length; $('#outCard').hidden=!cols.length;
   $('#colBody').innerHTML=cols.map((c,i)=>`<tr${c.omit?' class="omitrow"':''}>
     <td class="col">${esc(c.name)}</td>
-    <td class="ex" title="${esc(c.examples.join(' | '))}">${c.omit?'—':esc(c.examples[0]??'')}</td>
+    <td class="ex" title="${esc(c.examples.join(' | '))}">${esc(c.examples[0]??'')}</td>
     <td><select data-i="${i}" data-k="type">${TYPES.map(t=>`<option${t===c.type?' selected':''}>${t}</option>`).join('')}</select></td>
     <td><input data-i="${i}" data-k="description" value="${esc(c.description)}" placeholder="What this column means"></td>
     <td><input data-i="${i}" data-k="rules" value="${esc(c.rules)}" placeholder="e.g. 1-5 or S1,S2,S3"></td>
@@ -375,7 +374,7 @@ $('#colBody').addEventListener('input',e=>{
   if(['type','rules','unique','pii'].includes(k)) cols[i][k+'Edited']=true;   // keep manual changes on re-analyse
   if(k==='type'){
     if(!cols[i].rulesEdited) cols[i].rules=suggestRules(el.value,cols[i].examples);
-    if(!cols[i].piiEdited && !cols[i].omit) cols[i].pii=isPII(cols[i].name,el.value);
+    if(!cols[i].piiEdited) cols[i].pii=isPII(cols[i].name,el.value);
     renderCols();
   }
   render();
@@ -395,9 +394,9 @@ function parseRules(type, rules){
 }
 function slug(s){return (s||'dataset').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'dataset';}
 // What the generator should do with omitted columns (spec 1.1+).
-const OMIT_NOTE='Omitted from this project: keep it in the file (the real data has it) with simple invented placeholder values. Project code must drop or ignore it.';
+const OMIT_NOTE='Not used by this project, but the real file has it: generate it like any other column from its examples and rules. Project code must drop or ignore it.';
 function buildSpec(){
-  const piiCols=cols.filter(c=>c.pii&&!c.omit).map(c=>c.name), omitCols=cols.filter(c=>c.omit).map(c=>c.name);
+  const piiCols=cols.filter(c=>c.pii).map(c=>c.name), omitCols=cols.filter(c=>c.omit).map(c=>c.name);
   return {
     spec_version:'1.1',
     dataset:{
@@ -411,9 +410,9 @@ function buildSpec(){
     columns:cols.map(c=>({
       name:c.name, type:c.type, description:c.description,
       omit:!!c.omit, ...(c.omit?{omit_note:OMIT_NOTE}:{}),
-      example_values:c.omit?[]:[...new Set(c.examples.filter(x=>x!==''))].slice(0,5),
+      example_values:[...new Set(c.examples.filter(x=>x!==''))].slice(0,5),
       ...parseRules(c.type,c.rules),
-      nullable:c.nullPct>0, null_percent:c.nullPct, unique:!!c.unique, personal_data:!c.omit&&!!c.pii,
+      nullable:c.nullPct>0, null_percent:c.nullPct, unique:!!c.unique, personal_data:!!c.pii,
       faker_hint:FAKER[c.type]
     })),
     generation:{
@@ -427,7 +426,7 @@ function buildSpec(){
         'Follow dataset.realism_rules and keep values plausible together within a row (e.g. age vs year group).',
         'Never use real people\'s details: personal_data columns must be fully invented.',
         'Prefer a reusable Python script (Faker + pandas, seeded) so the data can be regenerated.',
-        ...(omitCols.length?['Columns with omit: true are not used by the project but exist in the real file: still include them in column_order with simple placeholder values, so the project code that drops them is tested.']:[])
+        ...(omitCols.length?['Columns with omit: true are not used by the project but exist in the real file: still generate them like any other column (from their examples and rules), so the project code that drops them is tested.']:[])
       ]
     }
   };
@@ -438,7 +437,7 @@ function toMarkdown(s){
   if(s.dataset.description) L.push(s.dataset.description,'');
   if(s.dataset.realism_rules) L.push(`**Realism rules:** ${s.dataset.realism_rules}`,'');
   L.push(`Format: CSV, header row, UTF-8. Default ${s.generation.default_rows} rows, locale ${s.generation.locale}, seed ${s.generation.seed}.`,'');
-  if(s.generation.omitted_columns.length) L.push(`**Omitted columns** (in the real file but not used by the project — keep them with placeholder values; code must drop them): ${s.generation.omitted_columns.join(', ')}`,'');
+  if(s.generation.omitted_columns.length) L.push(`**Omitted columns** (in the real file but not used by the project — generate them as normal from their examples; code must drop them): ${s.generation.omitted_columns.join(', ')}`,'');
   L.push('| Column | Type | Meaning | Rules | Examples | Null % | Unique | Personal | Omitted |','|---|---|---|---|---|---|---|---|---|');
   for(const c of s.columns){
     const rules=[c.min!=null?`${c.min}–${c.max}`:'', c.format||'', c.pattern?`pattern ${c.pattern}`:'', c.allowed_values?c.allowed_values.join(', '):'', c.notes||''].filter(Boolean).join('; ');

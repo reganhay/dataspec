@@ -22,9 +22,10 @@ multi-cell pastes into the example grid are blocked, and personal-data columns a
 1. **Describe the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
 2. **Paste the header row** – read live as you paste or type (150 ms debounce, no button). Detects the
    delimiter (tab/comma/semicolon/pipe), shows numbered column chips, flags blank/duplicate names
-   (renamed `column_N` / `name_2`). Chips start highlighted; clicking one omits that column (greyed,
-   struck through, `omitted` Set of names). Omitted columns leave the step 3 grid (typed examples kept),
-   show dimmed as "(omitted)" in step 4, are never flagged personal, and stay in the export with `omit: true`.
+   (renamed `column_N` / `name_2`). Chips start highlighted; clicking one marks that column omitted (greyed,
+   struck through, `omitted` Set of names). Omitted columns stay in step 3 (struck-through name, still
+   need examples) and step 4 (marked "(omitted)"), keep normal personal-data flagging, and are exported
+   with their examples plus `omit: true`.
 3. **Type made-up examples** – always visible on the same page; grid of one row per column × N examples
    (default 3, add/remove). Rows update live from step 2. Typed examples follow their column by name,
    then by position (so fixing a typo in a name keeps them); removed columns are kept in `exStash` for
@@ -71,7 +72,7 @@ CLAUDE.md               This file
   "file_format": { "type": "csv", "delimiter": ",", "header_row": true, "encoding": "utf-8", "column_order": [] },
   "columns": [{
     "name", "type", "description",
-    "omit",            // 1.1: true = in the real file but not used; "omit_note" added, example_values empty
+    "omit",            // 1.1: true = in the real file but not used by the project; "omit_note" added
     "example_values": [],
     // optional, from rules: "min", "max", "format", "pattern", "pattern_key", "allowed_values", "notes"
     "nullable", "null_percent", "unique", "personal_data", "faker_hint"
@@ -83,8 +84,8 @@ CLAUDE.md               This file
 ```
 
 Version history: 1.0 original. 1.1 (Dec 2026) adds `omit` / `omit_note` per column and
-`generation.omitted_columns`. Omitted columns are generated with placeholder values (the real file has
-them, so project code that drops them gets tested). Import treats 1.0 specs as having nothing omitted.
+`generation.omitted_columns`. Omitted columns are generated like any other column from their examples
+(the real file has them, so project code that drops them gets tested). Import treats 1.0 specs as having nothing omitted.
 
 If you change the format: bump `spec_version`, keep Import able to read older versions.
 
