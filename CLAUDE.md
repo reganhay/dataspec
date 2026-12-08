@@ -21,25 +21,36 @@ multi-cell pastes into the example grid are blocked, and personal-data columns a
 examples and still appear in the fake data, so the project code that drops them gets tested on fake data
 before it meets the real file. "Omit" only marks a column; it never hides it from step 3 or the export.
 
+## Look and feel
+
+Plain, accessible, form-style design (Dec 2026 · PR #5) so other teachers can use it: light theme, dark navy
+top bar, black-bordered inputs with labels and hint text, yellow focus ring, numbered `section.step` blocks,
+no gradients, emoji, rounded cards or accent colours. Examples and placeholders are generic (a school
+library loans dataset), not tied to Regan's own projects. Keep new UI text in that plain style: short
+sentences, no symbols like ⚠ or ✕ (use words), buttons that say what they do.
+
 ## User flow (5 steps in `public/index.html`)
 
-1. **Describe the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
-2. **Paste the header row** – read live as you paste or type (150 ms debounce, no button). Detects the
+1. **About the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
+2. **Column headings** – read live as you paste or type (150 ms debounce, no button). Detects the
    delimiter (tab/comma/semicolon/pipe), shows numbered column chips, flags blank/duplicate names
    (renamed `column_N` / `name_2`). Chips start highlighted; clicking one marks that column omitted (greyed,
    struck through, `omitted` Set of names). Omitted columns stay in step 3 (struck-through name, still
    need examples) and step 4 (marked "(omitted)"), keep normal personal-data flagging, and are exported
    with their examples plus `omit: true`.
-3. **Type made-up examples** – always visible on the same page; grid of one row per column × N examples
+3. **Example values** – always visible on the same page; grid of one row per column × N examples
    (default 3, add/remove). Rows update live from step 2. Typed examples follow their column by name,
    then by position (so fixing a typo in a name keeps them); removed columns are kept in `exStash` for
    the current spec so pasting them back restores their examples. If step 4 exists, a header change
-   shows "Header changed — press Analyse columns".
+   shows "The headings have changed. Select Check columns to update step 4." (the "Check columns"
+   button, `#btnAnalyse`, runs the analysis).
 4. **Check each column** – inferred type, meaning, rules, null %, unique, personal data. Manual edits to
    type/rules/unique/personal are remembered (`*Edited` flags) and survive re-analysing.
 5. **Output** – JSON or Markdown preview, Download (`<slug>.dataspec.json|md`), Copy, Save to app.
 
-Sidebar: saved specs (localStorage key `dataspec.saved.v1`), New, Import spec (re-opens a `.dataspec.json`).
+Top bar: "Start a new spec" (`#btnNew`), "Import a spec file" (`#btnImport`, re-opens a `.dataspec.json`).
+Saved specs (localStorage key `dataspec.saved.v1`) are in a collapsible "Your saved specs" panel above step 1,
+with Open and Delete (Delete asks to confirm). Footer states that nothing leaves the browser.
 
 ## Files
 
@@ -47,7 +58,7 @@ Sidebar: saved specs (localStorage key `dataspec.saved.v1`), New, Import spec (r
 public/
   index.html            Whole app: HTML + CSS + JS in one file, no build step, no dependencies
   sw.js                 Service worker – network-first, cache fallback for offline. CACHE name = version
-  manifest.webmanifest  PWA manifest (standalone, dark theme, icons)
+  manifest.webmanifest  PWA manifest (standalone, navy theme colour, icons)
   icon-192.png / icon-512.png   Maskable icons (generated with Pillow – simple grid motif)
 wrangler.jsonc          Cloudflare Worker config: static assets from ./public + custom domain
 README.md               Short public readme
@@ -98,7 +109,7 @@ If you change the format: bump `spec_version`, keep Import able to read older ve
 - Cloudflare **Workers Builds** watches `main`. Every push runs `npx wrangler deploy` (no build command).
 - `wrangler.jsonc` claims `dataspec.reganhay.com` as a custom domain on each deploy (zone `reganhay.com`
   is on the same Cloudflare account). Worker name must stay `dataspec` to match the dashboard project.
-- **After changing anything in `public/`, bump `CACHE` in `public/sw.js`** (currently `dataspec-v5`) so
+- **After changing anything in `public/`, bump `CACHE` in `public/sw.js`** (currently `dataspec-v6`) so
   installed copies pick up the new version. Installed copies update after the app is opened and reloaded once.
 - **Workflow:** make changes on a branch, open a PR (pull request), and merge only after Regan approves.
   Merging to `main` deploys live. Check the `Workers Builds: dataspec` check on the merge commit.
@@ -137,7 +148,8 @@ Cases worth keeping in that script (all checked by hand-written Playwright runs 
   character by character.
 - Renaming a column keeps its examples (positional match); reordering keeps them (name match); clearing
   the header then pasting it back restores examples.
-- After analysing, changing the header shows "Header changed — press Analyse columns".
+- After analysing, changing the header shows "The headings have changed. Select Check columns to update step 4." (the "Check columns"
+   button, `#btnAnalyse`, runs the analysis).
 - All chips start selected (`aria-pressed="true"`); toggling a chip keeps its row and examples in step 3,
   sets `omit` in the export, lists it in `generation.omitted_columns`; un-omitting after analysing updates
   step 4 and the output without re-analysing.
@@ -150,6 +162,8 @@ Cases worth keeping in that script (all checked by hand-written Playwright runs 
   header" button removed).
 - Dec 2026 · PR #2: header chips toggle columns as omitted; spec_version 1.1.
 - Dec 2026 · PR #3: omitted columns stay in step 3 with examples and are generated from them (not placeholders).
+- Dec 2026 · PR #5: redesigned as a plain professional form for any teacher; generic library-loans examples;
+  example buttons now hidden until a header is pasted. No spec format change.
 
 ## Ideas / roadmap (not committed to – check with Regan)
 
@@ -160,5 +174,5 @@ Cases worth keeping in that script (all checked by hand-written Playwright runs 
 - Multi-table specs with foreign keys (e.g. pupils ↔ responses).
 - Scottish-education presets: year groups S1–S6, SCN-style IDs, SIMD deciles, SHANARRI indicators.
 - Export/import all saved specs as one backup file (localStorage is per device/browser).
-- Light theme toggle; keyboard shortcuts for the example grid.
+- Optional dark theme (the app was dark before PR #5); keyboard shortcuts for the example grid.
 - Automated Playwright tests + GitHub Action to run them before deploy.

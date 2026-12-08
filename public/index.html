@@ -4,161 +4,213 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DataSpec</title>
-<meta name="theme-color" content="#14171f">
+<meta name="theme-color" content="#1d3a5f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#14171f;--panel:#1c2030;--panel2:#242a3d;--line:#323a52;--text:#e6e9f2;--muted:#98a1b8;--accent:#5eead4;--accent2:#7c9cff;--warn:#fbbf24;--bad:#f87171}
+:root{--text:#0b0c0c;--muted:#505a5f;--line:#b1b4b6;--line-soft:#d9dcde;--bg:#ffffff;--bg-grey:#f3f2f1;--brand:#1d3a5f;--link:#1d4f91;--btn:#1d4f91;--btn-hover:#163d70;--focus:#ffdd00;--error:#b3261e;--omit:#6f777b}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0;font-weight:650}
-header h1 span{color:var(--accent)}
-header .sp{flex:1}
-main{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 53px)}
-aside{border-right:1px solid var(--line);padding:16px;background:#171b27}
-aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
-.saved{list-style:none;margin:0 0 16px;padding:0}
-.saved li{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:8px;cursor:pointer}
-.saved li:hover{background:var(--panel2)}
-.saved li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.saved li button{padding:2px 7px;font-size:12px}
-.empty{color:var(--muted);font-size:13px}
-section.wrap{padding:20px 24px;max-width:1300px;width:100%}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
-.card h3{margin:0 0 4px;font-size:15px}
-.card .hint{color:var(--muted);font-size:13px;margin:0 0 12px}
-.step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#06201c;font-size:12px;font-weight:700;margin-right:8px}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
-textarea{font-family:ui-monospace,"Cascadia Code",Menlo,monospace;font-size:13px;resize:vertical}
-textarea.prose{font-family:inherit;font-size:14px}
-input:focus,textarea:focus,select:focus{outline:2px solid var(--accent2);outline-offset:-1px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
-button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
-button:hover{border-color:var(--accent2)}
-button.primary{background:var(--accent);color:#06201c;border-color:var(--accent);font-weight:650}
-button.primary:hover{filter:brightness(1.1)}
-button.danger{color:var(--bad)}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.status{color:var(--muted);font-size:13px}
-.tblwrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:1050px}
-th,td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top;text-align:left}
-th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
-td input,td select{padding:6px 8px;font-size:13px}
-td.col{font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:nowrap}
-td.ex{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--accent);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-td.chk{text-align:center}
-td.chk input{width:auto;transform:scale(1.2)}
-.tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button.on{border-color:var(--accent);color:var(--accent)}
-pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:480px;overflow:auto;font-size:12.5px;white-space:pre-wrap;word-break:break-word;margin:0}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#06201c;padding:8px 16px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.show{opacity:1}
-.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-left:6px}
-.warn{color:var(--warn);font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(94,234,212,.14);border:1px solid var(--accent);color:var(--text);cursor:pointer}
-.chip:hover{filter:brightness(1.15)}
-.chip b{color:var(--accent);font-weight:500;margin-right:4px}
-.chip.bad{border-color:var(--bad);color:var(--bad)}
-.chip.off{background:transparent;border-color:var(--line);color:var(--muted);text-decoration:line-through}
-.chip.off b{color:var(--muted)}
-tr.omitrow td.col{color:var(--muted);text-decoration:line-through}
-tr.omitrow td.col::after{content:" (omitted)";font-weight:400;font-family:system-ui,sans-serif;font-size:11px;color:var(--muted)}
+[hidden]{display:none!important}
+html{background:var(--bg-grey)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--link)}
+.topbar{background:var(--brand);color:#fff;border-bottom:6px solid #4c6d94}
+.topbar .in{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar .name{font-size:20px;font-weight:700;letter-spacing:.01em;margin:0}
+.topbar .tag{font-size:15px;color:#dce4ee}
+.topbar .sp{flex:1}
+.topbar button{background:transparent;color:#fff;border:1px solid #c9d3df;padding:5px 12px;font-size:15px}
+.topbar button:hover{background:#2a4a73}
+main{flex:1;width:100%;max-width:1040px;margin:0 auto;padding:28px 20px 40px}
+h1{font-size:32px;line-height:1.15;margin:0 0 12px}
+.lead{font-size:18px;margin:0 0 20px;max-width:46em}
+.notice{border-left:5px solid var(--text);padding:10px 16px;margin:0 0 28px;background:var(--bg-grey);max-width:46em}
+.notice strong{display:block;margin-bottom:2px}
+.notice p{margin:0}
+details.saved{border:1px solid var(--line);margin:0 0 32px}
+details.saved summary{padding:10px 14px;cursor:pointer;font-weight:600;color:var(--link)}
+details.saved summary:hover{text-decoration:underline}
+details.saved[open] summary{border-bottom:1px solid var(--line-soft)}
+.savedlist{list-style:none;margin:0;padding:4px 14px 8px}
+.savedlist li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+.savedlist li:last-child{border-bottom:0}
+.savedlist .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkbtn{background:none;border:0;padding:0;color:var(--link);text-decoration:underline;font:inherit;cursor:pointer}
+.linkbtn:hover{text-decoration-thickness:2px}
+.linkbtn.del{color:var(--error)}
+.empty{color:var(--muted)}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+section.step{border-top:1px solid var(--line);padding:24px 0 8px}
+section.step h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+section.step h2 .num{color:var(--muted);font-weight:400;margin-right:6px}
+.hint{color:var(--muted);margin:0 0 16px;max-width:46em}
+.field{margin:0 0 20px}
+label{display:block;font-weight:600;margin:0 0 2px}
+label + .fhint{margin-top:0}
+.fhint{display:block;color:var(--muted);font-size:15px;margin:0 0 6px}
+input,textarea,select{font:inherit;color:var(--text);background:#fff;border:2px solid var(--text);border-radius:0;padding:6px 8px;width:100%}
+textarea{resize:vertical}
+textarea.mono{tab-size:4;font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:15px}
+input.short{max-width:10em}
+input.medium{max-width:16em}
+:focus-visible{outline:3px solid var(--focus);outline-offset:0;box-shadow:inset 0 0 0 2px var(--text)}
+button:focus-visible,.chip:focus-visible,summary:focus-visible{background:var(--focus)!important;color:var(--text)!important;box-shadow:0 -2px var(--focus),0 4px var(--text);outline:none}
+.grid2{display:grid;grid-template-columns:auto auto 1fr;gap:0 24px;align-items:start}
+button{font:inherit;cursor:pointer;border-radius:0}
+.btn{background:var(--bg-grey);color:var(--text);border:0;box-shadow:0 2px 0 #929191;padding:8px 14px;margin-bottom:2px}
+.btn:hover{background:#dbdad9}
+.btn.primary{background:var(--btn);color:#fff;box-shadow:0 2px 0 #0b2447;font-weight:600}
+.btn.primary:hover{background:var(--btn-hover)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 6px;align-items:center}
+.status{color:var(--muted)}
+.status.flag{color:var(--text);border-left:4px solid var(--error);padding-left:10px}
+.status:empty{display:none}
+.tblwrap{overflow-x:auto;border:1px solid var(--line-soft)}
+table{border-collapse:collapse;width:100%;min-width:1000px;font-size:15px}
+th,td{border-bottom:1px solid var(--line-soft);padding:8px;vertical-align:top;text-align:left}
+thead th{background:var(--bg-grey);font-weight:700;border-bottom:2px solid var(--line)}
+tbody tr:last-child td{border-bottom:0}
+td input,td select{padding:4px 6px;font-size:15px}
+td.col{font-weight:600;font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:14px;white-space:nowrap;padding-top:11px}
+td.ex{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:11px}
+td.chk,th.chk{text-align:center}
+td.chk input{width:22px;height:22px;margin-top:4px;accent-color:var(--text)}
+tr.omitrow td.col{color:var(--omit);text-decoration:line-through}
+tr.omitrow td.col::after{content:"(not used)";margin-left:6px;font-weight:400;font-family:system-ui,sans-serif;font-size:13px;display:inline-block;text-decoration:none}
 table.extable{min-width:0}
-table.extable td.col{width:1%;padding-right:14px}
+table.extable td.col{width:1%;padding-right:16px}
 table.extable td input{min-width:140px}
-@media (max-width:820px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.row,.row3{grid-template-columns:1fr}}
+.chipsLabel{font-weight:600;margin:14px 0 6px}
+.chipsLabel:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:14px;padding:4px 10px;background:#fff;border:2px solid var(--text);color:var(--text)}
+.chip:hover{background:var(--bg-grey)}
+.chip b{font-family:system-ui,sans-serif;font-weight:400;color:var(--muted);margin-right:6px}
+.chip.bad{border-color:var(--error)}
+.chip.off{border:2px dashed var(--omit);color:var(--omit);text-decoration:line-through}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:0}
+.tabs button{background:none;border:1px solid transparent;border-bottom:0;padding:8px 18px;color:var(--link);text-decoration:underline;margin-bottom:-1px}
+.tabs button.on{background:#fff;border-color:var(--line);color:var(--text);text-decoration:none;font-weight:600}
+pre{background:#fff;border:1px solid var(--line);border-top:0;padding:14px;max-height:480px;overflow:auto;font-size:13.5px;white-space:pre-wrap;word-break:break-word;margin:0;font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+.warn{display:block;margin-top:10px;border-left:4px solid var(--error);padding-left:10px}
+.warn:empty{display:none}
+code{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-size:.92em;background:var(--bg-grey);padding:0 4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 18px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+footer{border-top:1px solid var(--line);background:var(--bg-grey);color:var(--muted);font-size:15px}
+footer .in{max-width:1040px;margin:0 auto;padding:18px 20px}
+footer p{margin:0}
+@media (max-width:700px){h1{font-size:26px}.lead{font-size:17px}.grid2{grid-template-columns:1fr}.topbar .tag{display:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Data<span>Spec</span></h1>
-  <span class="pill">schema + fake-data brief</span>
-  <div class="sp"></div>
-  <button id="btnNew">New</button>
-  <button id="btnImport">Import spec</button>
-  <input type="file" id="fileImport" accept=".json,application/json" hidden>
+<header class="topbar">
+  <div class="in">
+    <p class="name">DataSpec</p>
+    <span class="tag">Data structure files for fake test data</span>
+    <div class="sp"></div>
+    <button type="button" id="btnNew">Start a new spec</button>
+    <button type="button" id="btnImport">Import a spec file</button>
+    <input type="file" id="fileImport" accept=".json,application/json" hidden>
+  </div>
 </header>
 <main>
-<aside>
-  <h2>Saved specs</h2>
-  <ul class="saved" id="savedList"></ul>
-  <h2>Tips</h2>
-  <p class="empty">Copy just the header row from Excel/Sheets (tab-separated) or a CSV. Then type 2–3 invented examples per column — ranges and categories are taken from all of them. Keep real data out of the app.</p>
-</aside>
-<section class="wrap">
-
-  <div class="card">
-    <h3><span class="step">1</span>Describe the dataset</h3>
-    <div class="row3">
-      <div><label for="dsName">Dataset name</label><input id="dsName" placeholder="e.g. SHANARRI pupil survey"></div>
-      <div><label for="dsRows">Fake rows to generate</label><input id="dsRows" type="number" min="1" value="200"></div>
-      <div><label for="dsLocale">Locale</label><input id="dsLocale" value="en_GB"></div>
-    </div>
-    <label for="dsDesc">What is this data? One row represents…</label>
-    <textarea id="dsDesc" class="prose" rows="3" placeholder="e.g. One row per pupil response to the termly wellbeing survey. Scores are 1–5 Likert. Pupils are S1–S6 in one Scottish secondary school."></textarea>
-    <label for="dsRel">Relationships / realism rules (optional)</label>
-    <textarea id="dsRel" class="prose" rows="2" placeholder="e.g. Year group should match age. Most scores cluster at 3–4. ~5% of rows have missing comments."></textarea>
+  <h1>Describe a dataset so fake data can be made from it</h1>
+  <p class="lead">Give the column headings from your spreadsheet and a few made-up example values. DataSpec turns them into a data structure file that Claude, or a script, can use to generate realistic fake data for building and testing your project.</p>
+  <div class="notice" role="note">
+    <strong>Do not enter real data</strong>
+    <p>Only type invented values. Never paste in real names, dates of birth, contact details or records about real people.</p>
   </div>
 
-  <div class="card">
-    <h3><span class="step">2</span>Paste the header row</h3>
-    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe). Step 3 updates as you paste or type. Click a column to mark it as omitted (not used by your project). You still give it examples, and it stays in the file, marked as omitted.</p>
-    <label for="hdr">Header row</label>
-    <textarea id="hdr" rows="2" placeholder="PupilID	Year	DOB	Safe	Healthy	Comment"></textarea>
-    <div class="actions">
-      <span class="status" id="hdrStatus"></span>
+  <details class="saved" id="savedBox">
+    <summary id="savedSummary">Your saved specs</summary>
+    <ul class="savedlist" id="savedList"></ul>
+  </details>
+
+  <section class="step" aria-labelledby="h1s">
+    <h2 id="h1s"><span class="num">1.</span>About the dataset</h2>
+    <div class="field">
+      <label for="dsName">Dataset name</label>
+      <input id="dsName" class="medium" style="max-width:28em" placeholder="For example, School library loans">
     </div>
+    <div class="field">
+      <label for="dsDesc">What does one row represent?</label>
+      <span class="fhint">Describe the data in a sentence or two.</span>
+      <textarea id="dsDesc" rows="3" placeholder="For example, one row per book borrowed from a school library. Pupils are in years 7 to 11."></textarea>
+    </div>
+    <div class="field">
+      <label for="dsRel">Rules for realistic data (optional)</label>
+      <span class="fhint">How values relate to each other, or how often things happen.</span>
+      <textarea id="dsRel" rows="2" placeholder="For example, the return date is always after the loan date. About 1 in 10 loans is overdue."></textarea>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="dsRows">Number of fake rows</label>
+        <input id="dsRows" class="short" type="number" min="1" value="200">
+      </div>
+      <div class="field">
+        <label for="dsLocale">Locale</label>
+        <input id="dsLocale" class="short" value="en_GB">
+      </div>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="h2s">
+    <h2 id="h2s"><span class="num">2.</span>Column headings</h2>
+    <p class="hint">Copy the heading row from your spreadsheet or CSV (comma-separated values) file and paste it here. Only the headings, not the data underneath.</p>
+    <div class="field">
+      <label for="hdr">Heading row</label>
+      <textarea id="hdr" class="mono" rows="2" placeholder="LoanID	PupilID	YearGroup	BookTitle	LoanDate	ReturnDate	Overdue"></textarea>
+    </div>
+    <p class="status" id="hdrStatus" aria-live="polite"></p>
+    <p class="chipsLabel" id="chipsLabel"></p>
     <div class="chips" id="hdrChips"></div>
-  </div>
+  </section>
 
-  <div class="card" id="exCard">
-    <h3><span class="step">3</span>Type some made-up example values</h3>
-    <p class="hint">Type invented values in the same style as the real data. <b>Don't paste real data here</b> — use the format, not real people's details. Two or three examples per column give better guesses for ranges and categories.</p>
-    <p class="empty" id="exEmpty">Paste a header row in step 2 and its columns will appear here.</p>
+  <section class="step" id="exCard" aria-labelledby="h3s">
+    <h2 id="h3s"><span class="num">3.</span>Example values</h2>
+    <p class="hint">For each column, type two or three made-up values in the same style as the real data. More examples give better guesses for ranges and categories. Pasting several values at once is blocked to keep real data out.</p>
+    <p class="empty" id="exEmpty">The columns will appear here when you paste a heading row in step 2.</p>
     <p class="status" id="exOmitNote"></p>
     <div class="tblwrap" id="exWrap"><table class="extable">
       <thead id="exHead"></thead>
       <tbody id="exBody"></tbody>
     </table></div>
     <div class="actions" id="exActions">
-      <button id="btnAddEx">+ Add another example</button>
-      <button id="btnRemEx">− Remove last example</button>
-      <button class="primary" id="btnAnalyse">Analyse columns</button>
-      <span class="status" id="parseStatus"></span>
+      <button type="button" class="btn" id="btnAddEx">Add another example</button>
+      <button type="button" class="btn" id="btnRemEx">Remove last example</button>
+      <button type="button" class="btn primary" id="btnAnalyse">Check columns</button>
     </div>
-  </div>
+    <p class="status" id="parseStatus" aria-live="polite"></p>
+  </section>
 
-  <div class="card" id="colsCard" hidden>
-    <h3><span class="step">4</span>Check each column</h3>
-    <p class="hint">Types are guessed — correct anything that's wrong. "Rules" can be a range (1-5), allowed values (S1,S2,S3), a format (DD/MM/YYYY) or a plain-English note.</p>
+  <section class="step" id="colsCard" aria-labelledby="h4s" hidden>
+    <h2 id="h4s"><span class="num">4.</span>Check each column</h2>
+    <p class="hint">The type of each column has been guessed. Correct anything that is wrong. A rule can be a range (1-5), a list of allowed values (Red,Amber,Green), a date format (DD/MM/YYYY) or a note in plain English.</p>
     <div class="tblwrap"><table>
-      <thead><tr><th>Column</th><th>Example</th><th style="width:150px">Type</th><th>Meaning</th><th>Rules / allowed values</th><th>Null&nbsp;%</th><th>Unique</th><th>Personal</th></tr></thead>
+      <thead><tr><th>Column</th><th>Example</th><th style="width:150px">Type</th><th>Meaning</th><th>Rules or allowed values</th><th>Blank&nbsp;%</th><th class="chk">Unique</th><th class="chk">Personal data</th></tr></thead>
       <tbody id="colBody"></tbody>
     </table></div>
-  </div>
+  </section>
 
-  <div class="card" id="outCard" hidden>
-    <h3><span class="step">5</span>Your data structure file</h3>
-    <p class="hint">Drop the <b>.dataspec.json</b> into a project (e.g. <code>/specs</code>) and ask Claude: "generate fake data from this spec". The Markdown version is easier to read or paste into a chat.</p>
-    <div class="tabs"><button id="tabJson" class="on">JSON</button><button id="tabMd">Markdown</button></div>
+  <section class="step" id="outCard" aria-labelledby="h5s" hidden>
+    <h2 id="h5s"><span class="num">5.</span>Your data structure file</h2>
+    <p class="hint">Download the <code>.dataspec.json</code> file and add it to your project, then ask Claude to "generate fake data from this spec". The Markdown version is easier to read or paste into a chat.</p>
+    <div class="tabs" role="group" aria-label="File format"><button type="button" id="tabJson" class="on" aria-pressed="true">JSON</button><button type="button" id="tabMd" aria-pressed="false">Markdown</button></div>
     <pre id="outPre"></pre>
+    <p class="warn" id="piiWarn"></p>
     <div class="actions">
-      <button class="primary" id="btnDownload">Download</button>
-      <button id="btnCopy">Copy</button>
-      <button id="btnSave">Save to app</button>
-      <span class="warn" id="piiWarn"></span>
+      <button type="button" class="btn primary" id="btnDownload">Download file</button>
+      <button type="button" class="btn" id="btnCopy">Copy to clipboard</button>
+      <button type="button" class="btn" id="btnSave">Save in this browser</button>
     </div>
-  </div>
-
-</section>
+  </section>
 </main>
-<div class="toast" id="toast"></div>
+<footer>
+  <div class="in"><p>Everything you enter stays in this browser on this device. Nothing is sent anywhere, and DataSpec works offline once installed.</p></div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -267,7 +319,7 @@ function readHeader(){
   const first=$('#hdr').value.replace(/\r/g,'').split('\n').find(l=>l.trim());
   if(!first){
     stashEx(); headers=[]; badChips=new Set();
-    $('#hdrStatus').textContent=''; renderChips();
+    $('#hdrStatus').textContent=''; $('#hdrStatus').classList.remove('flag'); renderChips();
     renderEx(); return;
   }
   const d=detectDelim(first);
@@ -277,10 +329,10 @@ function readHeader(){
   const dName={'\t':'tab',',':'comma',';':'semicolon','|':'pipe'}[d];
   const blanks=splitLine(first,d).filter(x=>!x).length, dups=fixed.filter((n,i)=>n!==names[i]).length;
   let msg=`Found ${fixed.length} column${fixed.length===1?'':'s'} (${dName}-separated).`;
-  if(fixed.length===1) msg+=' ⚠ Only one column — check the delimiter is right.';
-  if(blanks) msg+=` ⚠ ${blanks} blank name${blanks>1?'s were':' was'} given a placeholder.`;
-  if(dups) msg+=` ⚠ ${dups} duplicate name${dups>1?'s were':' was'} renamed.`;
-  $('#hdrStatus').textContent=msg;
+  if(fixed.length===1) msg+=' Only one column was found. Check the headings are separated by tabs or commas.';
+  if(blanks) msg+=` ${blanks} blank name${blanks>1?'s were':' was'} given a placeholder.`;
+  if(dups) msg+=` ${dups} duplicate name${dups>1?'s were':' was'} renamed.`;
+  $('#hdrStatus').textContent=msg; $('#hdrStatus').classList.toggle('flag',fixed.length===1||!!blanks||!!dups);
   const raw=splitLine(first,d); badChips=new Set(fixed.map((n,i)=>n!==raw[i]?i:-1).filter(i=>i>=0));
   if(fixed.length===headers.length && fixed.every((n,i)=>n===headers[i])){ renderChips(); return; }  // nothing changed
   // carry typed examples over to the new header
@@ -297,16 +349,17 @@ function readHeader(){
   renderChips();
   const n=Math.max(exRows.length,3);
   exRows=Array.from({length:n},(_,r)=>headers.map((h,c)=>source[c][r]??''));
-  if(cols.length) $('#parseStatus').textContent='Header changed — press Analyse columns to update step 4.';
+  if(cols.length) $('#parseStatus').textContent='The headings have changed. Select Check columns to update step 4.';
   renderEx();
 }
 let hdrTimer;
 $('#hdr').addEventListener('input',()=>{ clearTimeout(hdrTimer); hdrTimer=setTimeout(readHeader,150); });
 // Column chips: highlighted = used; click to omit (greyed out) or bring back.
 function renderChips(){
+  $('#chipsLabel').textContent= headers.length ? 'Columns found. Select any that your project will not use (they stay in the fake data, marked as not used):' : '';
   $('#hdrChips').innerHTML=headers.map((n,i)=>{
     const off=omitted.has(n);
-    return `<button type="button" class="chip${badChips.has(i)?' bad':''}${off?' off':''}" data-col="${esc(n)}" aria-pressed="${!off}" title="${off?'Omitted — click to use this column again':'Click to mark this column from the examples'}"><b>${i+1}</b>${esc(n)}</button>`;
+    return `<button type="button" class="chip${badChips.has(i)?' bad':''}${off?' off':''}" data-col="${esc(n)}" aria-pressed="${!off}" title="${off?'Omitted. Select to use this column again':'Select to mark this column as not used'}"><b>${i+1}</b>${esc(n)}</button>`;
   }).join('');
 }
 $('#hdrChips').addEventListener('click',e=>{
@@ -320,7 +373,7 @@ function renderEx(){
   const has=headers.length>0, k=headers.filter(h=>omitted.has(h)).length;
   $('#exEmpty').hidden=has; $('#exWrap').hidden=!has; $('#exActions').hidden=!has;
   $('#exOmitNote').textContent= !has||!k ? '' :
-    `${k} column${k>1?'s are':' is'} marked as omitted: ${headers.filter(h=>omitted.has(h)).join(', ')}. Still give ${k>1?'them':'it'} examples — the fake data keeps ${k>1?'these columns':'this column'} so your code can practise dropping ${k>1?'them':'it'}.`;
+    `${k} column${k>1?'s are':' is'} marked as not used: ${headers.filter(h=>omitted.has(h)).join(', ')}. Still give ${k>1?'them':'it'} examples. The fake data keeps ${k>1?'these columns':'this column'} so your code can be tested on dropping ${k>1?'them':'it'}.`;
   $('#exHead').innerHTML=`<tr><th>Column</th>${exRows.map((_,r)=>`<th>Example ${r+1}</th>`).join('')}</tr>`;
   $('#exBody').innerHTML=headers.map((_,i)=>i).map(i=>`<tr${omitted.has(headers[i])?' class="omitrow"':''}><td class="col">${esc(headers[i])}</td>${exRows.map((row,r)=>
     `<td><input data-r="${r}" data-c="${i}" value="${esc(row[i]??'')}" autocomplete="off"></td>`).join('')}</tr>`).join('');
@@ -350,7 +403,8 @@ function analyse(){
       typeEdited:o?.typeEdited, rulesEdited:o?.rulesEdited, uniqueEdited:o?.uniqueEdited, piiEdited:o?.piiEdited};
   });
   const empty=cols.filter(c=>!c.examples.length).length;
-  $('#parseStatus').textContent= empty ? `⚠ ${empty} column${empty>1?'s have':' has'} no example — its type is a guess from the name only.` : 'Analysed.';
+  $('#parseStatus').textContent= empty ? `${empty} column${empty>1?'s have':' has'} no examples, so ${empty>1?'their types are':'its type is'} guessed from the heading only.` : 'Columns checked. Review them in step 4.';
+  $('#parseStatus').classList.toggle('flag',!!empty);
   renderCols(); render();
   $('#colsCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -362,7 +416,7 @@ function renderCols(){
     <td class="ex" title="${esc(c.examples.join(' | '))}">${esc(c.examples[0]??'')}</td>
     <td><select data-i="${i}" data-k="type">${TYPES.map(t=>`<option${t===c.type?' selected':''}>${t}</option>`).join('')}</select></td>
     <td><input data-i="${i}" data-k="description" value="${esc(c.description)}" placeholder="What this column means"></td>
-    <td><input data-i="${i}" data-k="rules" value="${esc(c.rules)}" placeholder="e.g. 1-5 or S1,S2,S3"></td>
+    <td><input data-i="${i}" data-k="rules" value="${esc(c.rules)}" placeholder="e.g. 1-5 or Red,Amber,Green"></td>
     <td style="width:70px"><input type="number" min="0" max="100" data-i="${i}" data-k="nullPct" value="${c.nullPct}"></td>
     <td class="chk"><input type="checkbox" data-i="${i}" data-k="unique"${c.unique?' checked':''}></td>
     <td class="chk"><input type="checkbox" data-i="${i}" data-k="pii"${c.pii?' checked':''}></td>
@@ -453,15 +507,16 @@ function render(){
   const s=buildSpec();
   $('#outPre').textContent= view==='json' ? JSON.stringify(s,null,2) : toMarkdown(s);
   const n=s.generation.personal_data_columns.length, k=s.generation.omitted_columns.length;
-  $('#piiWarn').textContent=[n?`${n} personal-data column${n>1?'s':''} flagged — only ever generate invented values for these.`:'',
-    k?`${k} omitted column${k>1?'s':''} — remember to drop ${k>1?'them':'it'} in your code.`:''].filter(Boolean).join(' ');
+  $('#piiWarn').textContent=[n?`${n} personal-data column${n>1?'s':''} flagged. Only ever generate invented values for these.`:'',
+    k?`${k} column${k>1?'s are':' is'} marked as not used. Remember to drop ${k>1?'them':'it'} in your code.`:''].filter(Boolean).join(' ');
 }
-$('#tabJson').onclick=()=>{view='json';$('#tabJson').classList.add('on');$('#tabMd').classList.remove('on');render();};
-$('#tabMd').onclick=()=>{view='md';$('#tabMd').classList.add('on');$('#tabJson').classList.remove('on');render();};
+function setView(v){view=v; [['#tabJson','json'],['#tabMd','md']].forEach(([id,k])=>{$(id).classList.toggle('on',v===k);$(id).setAttribute('aria-pressed',v===k);}); render();}
+$('#tabJson').onclick=()=>setView('json');
+$('#tabMd').onclick=()=>setView('md');
 $('#btnAnalyse').onclick=analyse;
 
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1600);}
-$('#btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#outPre').textContent);toast('Copied');}catch{toast('Copy blocked — select the text instead');}};
+$('#btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#outPre').textContent);toast('Copied');}catch{toast('Copy was blocked. Select the text and copy it instead');}};
 $('#btnDownload').onclick=()=>{
   const s=buildSpec(), md=view==='md';
   const blob=new Blob([md?toMarkdown(s):JSON.stringify(s,null,2)],{type:md?'text/markdown':'application/json'});
@@ -481,19 +536,20 @@ function restore(s){
   if(!exRows.length && s.ex){ exRows=s.ex.split('\n').filter(x=>x.trim()).map(l=>splitLine(l,detectDelim(l))); }  // older saves
   if(headers.length && !exRows.length) exRows=[0,1,2].map(()=>headers.map(()=>''));
   cols=s.cols||[];
-  $('#hdrStatus').textContent=''; $('#parseStatus').textContent='';
+  $('#hdrStatus').textContent=''; $('#parseStatus').textContent=''; $('#hdrStatus').classList.remove('flag'); $('#parseStatus').classList.remove('flag');
   renderChips();
   renderEx(); renderCols(); render();
 }
 $('#btnSave').onclick=()=>{const s=snapshot(); currentId=s.id; const a=loadAll().filter(x=>x.id!==s.id); a.unshift(s); saveAll(a); renderSaved(); toast('Saved');};
 function renderSaved(){
   const a=loadAll();
-  $('#savedList').innerHTML= a.length ? a.map(s=>`<li data-id="${s.id}"><span class="n">${esc(s.name)}</span><button class="danger" data-del="${s.id}" title="Delete">✕</button></li>`).join('') : '<li class="empty">Nothing saved yet.</li>';
+  $('#savedSummary').textContent= a.length ? `Your saved specs (${a.length})` : 'Your saved specs';
+  $('#savedList').innerHTML= a.length ? a.map(s=>`<li data-id="${s.id}"><span class="n">${esc(s.name)}</span><button type="button" class="linkbtn" data-open="${s.id}">Open<span class="vh"> ${esc(s.name)}</span></button><button type="button" class="linkbtn del" data-del="${s.id}">Delete<span class="vh"> ${esc(s.name)}</span></button></li>`).join('') : '<li class="empty">Nothing saved yet. Use "Save in this browser" in step 5.</li>';
 }
 $('#savedList').onclick=e=>{
   const del=e.target.dataset.del;
-  if(del){ e.stopPropagation(); saveAll(loadAll().filter(x=>x.id!==del)); if(currentId===del) currentId=null; renderSaved(); return; }
-  const li=e.target.closest('li[data-id]'); if(li){ const s=loadAll().find(x=>x.id===li.dataset.id); if(s) restore(s); }
+  if(del){ e.stopPropagation(); const s=loadAll().find(x=>x.id===del); if(!confirm(`Delete "${s?s.name:'this spec'}"? This cannot be undone.`)) return; saveAll(loadAll().filter(x=>x.id!==del)); if(currentId===del) currentId=null; renderSaved(); return; }
+  const li=e.target.closest('li[data-id]'); if(li){ const s=loadAll().find(x=>x.id===li.dataset.id); if(s){ restore(s); toast(`Opened ${s.name}`); } }
 };
 $('#btnNew').onclick=()=>restore({id:null,name:'',cols:[]});
 
@@ -510,12 +566,12 @@ $('#fileImport').onchange=async e=>{
       exRows:Array.from({length:Math.max(3,...(s.columns||[]).map(c=>(c.example_values||[]).length))},(_,r)=>(s.columns||[]).map(c=>(c.example_values||[])[r]??'')),
       cols:(s.columns||[]).map(c=>({name:c.name,omit:!!c.omit,examples:c.example_values||[],type:c.type,description:c.description||'',rules:rulesOf(c),nullPct:c.null_percent||0,unique:!!c.unique,pii:!!c.personal_data,
         typeEdited:true,rulesEdited:true,uniqueEdited:true,piiEdited:true}))});
-    toast('Spec imported');
+    toast('Spec file imported');
   }catch{toast('Not a valid spec file');}
   e.target.value='';
 };
 
-renderSaved();
+renderSaved(); renderEx();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
