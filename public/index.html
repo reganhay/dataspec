@@ -103,24 +103,24 @@ table.extable td input{min-width:140px}
 
   <div class="card">
     <h3><span class="step">2</span>Paste the header row</h3>
-    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe).</p>
+    <p class="hint">Just the column names. Delimiter is detected automatically (tab, comma, semicolon or pipe). Step 3 updates as you paste or type.</p>
     <label for="hdr">Header row</label>
     <textarea id="hdr" rows="2" placeholder="PupilID	Year	DOB	Safe	Healthy	Comment"></textarea>
     <div class="actions">
-      <button class="primary" id="btnHeader">Use this header</button>
       <span class="status" id="hdrStatus"></span>
     </div>
     <div class="chips" id="hdrChips"></div>
   </div>
 
-  <div class="card" id="exCard" hidden>
+  <div class="card" id="exCard">
     <h3><span class="step">3</span>Type some made-up example values</h3>
     <p class="hint">Type invented values in the same style as the real data. <b>Don't paste real data here</b> — use the format, not real people's details. Two or three examples per column give better guesses for ranges and categories.</p>
-    <div class="tblwrap"><table class="extable">
+    <p class="empty" id="exEmpty">Paste a header row in step 2 and its columns will appear here.</p>
+    <div class="tblwrap" id="exWrap"><table class="extable">
       <thead id="exHead"></thead>
       <tbody id="exBody"></tbody>
     </table></div>
-    <div class="actions">
+    <div class="actions" id="exActions">
       <button id="btnAddEx">+ Add another example</button>
       <button id="btnRemEx">− Remove last example</button>
       <button class="primary" id="btnAnalyse">Analyse columns</button>
@@ -249,9 +249,19 @@ function isPII(name, type){
 
 // ---------- UI ----------
 // ---- step 2: header ----
+// Reads the header box and rebuilds the example grid. Runs live as you paste or type.
+// Typed examples follow their column: matched by name first, then by position (so fixing a
+// typo in a column name keeps its examples). Columns removed from the header are remembered
+// in exStash for this spec, so pasting them back brings their examples back.
+let exStash = {};       // column name -> example values, for columns no longer in the header
+function stashEx(){ headers.forEach((h,i)=>{ exStash[h]=exRows.map(r=>r[i]??''); }); }
 function readHeader(){
   const first=$('#hdr').value.replace(/\r/g,'').split('\n').find(l=>l.trim());
-  if(!first){ $('#hdrStatus').textContent='Paste a header row first.'; $('#hdrChips').innerHTML=''; return; }
+  if(!first){
+    stashEx(); headers=[];
+    $('#hdrStatus').textContent=''; $('#hdrChips').innerHTML='';
+    renderEx(); return;
+  }
   const d=detectDelim(first);
   const names=splitLine(first,d).map((x,i)=>x||`column_${i+1}`);
   // de-duplicate names so every column is distinct
@@ -264,16 +274,28 @@ function readHeader(){
   if(dups) msg+=` ⚠ ${dups} duplicate name${dups>1?'s were':' was'} renamed.`;
   $('#hdrStatus').textContent=msg;
   $('#hdrChips').innerHTML=fixed.map((n,i)=>`<span class="chip${n!==splitLine(first,d)[i]?' bad':''}"><b>${i+1}</b>${esc(n)}</span>`).join('');
-  // keep any typed examples for columns that still exist
-  const oldEx=Object.fromEntries(headers.map((h,i)=>[h,exRows.map(r=>r[i]??'')]));
+  if(fixed.length===headers.length && fixed.every((n,i)=>n===headers[i])) return;  // nothing changed
+  // carry typed examples over to the new header
+  const oldHeaders=headers, oldCols=oldHeaders.map((h,i)=>exRows.map(r=>r[i]??''));
+  const used=new Set(fixed.map(n=>oldHeaders.indexOf(n)).filter(i=>i>=0));
+  const source=fixed.map((n,i)=>{
+    const byName=oldHeaders.indexOf(n); if(byName>=0) return oldCols[byName];
+    if(i<oldHeaders.length && !used.has(i) && !fixed.includes(oldHeaders[i])){ used.add(i); return oldCols[i]; }
+    return exStash[n]||[];
+  });
+  stashEx();
   headers=fixed;
   const n=Math.max(exRows.length,3);
-  exRows=Array.from({length:n},(_,r)=>headers.map(h=>(oldEx[h]||[])[r]??''));
+  exRows=Array.from({length:n},(_,r)=>headers.map((h,c)=>source[c][r]??''));
+  if(cols.length) $('#parseStatus').textContent='Header changed — press Analyse columns to update step 4.';
   renderEx();
 }
+let hdrTimer;
+$('#hdr').addEventListener('input',()=>{ clearTimeout(hdrTimer); hdrTimer=setTimeout(readHeader,150); });
 // ---- step 3: typed examples ----
 function renderEx(){
-  $('#exCard').hidden=!headers.length;
+  const has=headers.length>0;
+  $('#exEmpty').hidden=has; $('#exWrap').hidden=!has; $('#exActions').hidden=!has;
   $('#exHead').innerHTML=`<tr><th>Column</th>${exRows.map((_,r)=>`<th>Example ${r+1}</th>`).join('')}</tr>`;
   $('#exBody').innerHTML=headers.map((h,i)=>`<tr><td class="col">${esc(h)}</td>${exRows.map((row,r)=>
     `<td><input data-r="${r}" data-c="${i}" value="${esc(row[i]??'')}" autocomplete="off"></td>`).join('')}</tr>`).join('');
@@ -286,7 +308,6 @@ $('#exBody').addEventListener('paste',e=>{
 });
 $('#btnAddEx').onclick=()=>{ exRows.push(headers.map(()=>'')); renderEx(); };
 $('#btnRemEx').onclick=()=>{ if(exRows.length>1){ exRows.pop(); renderEx(); } };
-$('#btnHeader').onclick=readHeader;
 
 // ---- step 4: analyse ----
 function analyse(){
@@ -420,7 +441,7 @@ function loadAll(){try{return JSON.parse(localStorage.getItem(STORE))||[];}catch
 function saveAll(a){try{localStorage.setItem(STORE,JSON.stringify(a));}catch{toast('Could not save');}}
 function snapshot(){return {id:currentId||Date.now().toString(36), name:$('#dsName').value.trim()||'Untitled', desc:$('#dsDesc').value, rel:$('#dsRel').value, rows:$('#dsRows').value, locale:$('#dsLocale').value, hdr:$('#hdr').value, headers, exRows, cols};}
 function restore(s){
-  currentId=s.id; $('#dsName').value=s.name==='Untitled'?'':(s.name||''); $('#dsDesc').value=s.desc||''; $('#dsRel').value=s.rel||'';
+  currentId=s.id; exStash={}; clearTimeout(hdrTimer); $('#dsName').value=s.name==='Untitled'?'':(s.name||''); $('#dsDesc').value=s.desc||''; $('#dsRel').value=s.rel||'';
   $('#dsRows').value=s.rows||200; $('#dsLocale').value=s.locale||'en_GB'; $('#hdr').value=s.hdr||'';
   headers=s.headers||[]; exRows=s.exRows||[];
   if(!headers.length && s.hdr){ const l=s.hdr.split('\n')[0]; headers=splitLine(l,detectDelim(l)); }
