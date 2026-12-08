@@ -20,9 +20,14 @@ multi-cell pastes into the example grid are blocked, and personal-data columns a
 ## User flow (5 steps in `public/index.html`)
 
 1. **Describe the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
-2. **Paste the header row** – "Use this header" detects the delimiter (tab/comma/semicolon/pipe), shows
-   numbered column chips, flags blank/duplicate names (renamed `column_N` / `name_2`).
-3. **Type made-up examples** – grid of one row per column × N examples (default 3, add/remove).
+2. **Paste the header row** – read live as you paste or type (150 ms debounce, no button). Detects the
+   delimiter (tab/comma/semicolon/pipe), shows numbered column chips, flags blank/duplicate names
+   (renamed `column_N` / `name_2`).
+3. **Type made-up examples** – always visible on the same page; grid of one row per column × N examples
+   (default 3, add/remove). Rows update live from step 2. Typed examples follow their column by name,
+   then by position (so fixing a typo in a name keeps them); removed columns are kept in `exStash` for
+   the current spec so pasting them back restores their examples. If step 4 exists, a header change
+   shows "Header changed — press Analyse columns".
 4. **Check each column** – inferred type, meaning, rules, null %, unique, personal data. Manual edits to
    type/rules/unique/personal are remembered (`*Edited` flags) and survive re-analysing.
 5. **Output** – JSON or Markdown preview, Download (`<slug>.dataspec.json|md`), Copy, Save to app.
@@ -44,7 +49,7 @@ CLAUDE.md               This file
 
 ### Key JS pieces (index.html)
 
-- State: `headers[]`, `exRows[row][col]`, `cols[]` (per-column spec), `currentId`, `view` ('json'|'md').
+- State: `headers[]`, `exRows[row][col]`, `exStash{name: values[]}`, `cols[]` (per-column spec), `currentId`, `view` ('json'|'md').
 - Parsing: `detectDelim()`, `splitLine()` (handles quoted CSV fields).
 - Inference: `inferType(name, values)` uses header-name keywords + regex (`RX`) over all examples.
   Types: integer, decimal, percentage, currency, boolean, date, datetime, time, email, phone, postcode,
