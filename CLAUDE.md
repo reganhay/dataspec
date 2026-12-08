@@ -17,6 +17,10 @@ building and testing, then the finished code runs on real data elsewhere.
 **Core principle: the app must never encourage entering real data.** Examples are typed by hand,
 multi-cell pastes into the example grid are blocked, and personal-data columns are flagged. Keep it that way.
 
+**Omitted columns** are columns the real file has but the project doesn't use. They still get invented
+examples and still appear in the fake data, so the project code that drops them gets tested on fake data
+before it meets the real file. "Omit" only marks a column; it never hides it from step 3 or the export.
+
 ## User flow (5 steps in `public/index.html`)
 
 1. **Describe the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
@@ -94,8 +98,16 @@ If you change the format: bump `spec_version`, keep Import able to read older ve
 - Cloudflare **Workers Builds** watches `main`. Every push runs `npx wrangler deploy` (no build command).
 - `wrangler.jsonc` claims `dataspec.reganhay.com` as a custom domain on each deploy (zone `reganhay.com`
   is on the same Cloudflare account). Worker name must stay `dataspec` to match the dashboard project.
-- **After changing anything in `public/`, bump `CACHE` in `public/sw.js`** (`dataspec-v2` → `v3`…) so
-  installed copies pick up the new version.
+- **After changing anything in `public/`, bump `CACHE` in `public/sw.js`** (currently `dataspec-v5`) so
+  installed copies pick up the new version. Installed copies update after the app is opened and reloaded once.
+- **Workflow:** make changes on a branch, open a PR (pull request), and merge only after Regan approves.
+  Merging to `main` deploys live. Check the `Workers Builds: dataspec` check on the merge commit.
+- **Known quirk:** Cloudflare's preview build for non-`main` branches fails (first seen on PR #1). The cause is
+  unknown because the logs are only in the Cloudflare dashboard, and the config passes
+  `wrangler versions upload --dry-run`. It doesn't block anything: `main` builds succeed. Ignore it on PRs
+  unless Regan wants branch previews fixed.
+- Claude Code cloud sessions can't reach `dataspec.reganhay.com` (proxy blocks it), so verify the deploy
+  through the `main` build check rather than by fetching the site.
 - Known history: the Cloudflare ↔ GitHub account link broke once ("This project is disconnected from your
   Git account"). Fix was reconnecting GitHub in Cloudflare, then pushing a **new** commit — builds only fire
   for pushes made after the connection is restored. Fallback if it breaks again: GitHub Actions with
@@ -119,6 +131,25 @@ If you change the format: bump `spec_version`, keep Import able to read older ve
 No test suite yet. Current approach: serve `public/` (`python3 -m http.server`) and drive it with
 Playwright – paste a header, fill example cells, analyse, edit a rule, re-analyse, save/restore, import,
 check no console errors. Worth turning into a proper `tests/` script.
+
+Cases worth keeping in that script (all checked by hand-written Playwright runs in Dec 2026):
+- Step 3 visible with an empty-state note before any header; rows appear as a header is pasted or typed
+  character by character.
+- Renaming a column keeps its examples (positional match); reordering keeps them (name match); clearing
+  the header then pasting it back restores examples.
+- After analysing, changing the header shows "Header changed — press Analyse columns".
+- All chips start selected (`aria-pressed="true"`); toggling a chip keeps its row and examples in step 3,
+  sets `omit` in the export, lists it in `generation.omitted_columns`; un-omitting after analysing updates
+  step 4 and the output without re-analysing.
+- Save → New → restore keeps omitted columns; importing a 1.1 spec keeps them; a 1.0 spec imports with
+  nothing omitted.
+
+## Change log
+
+- Dec 2026 · PR #1: step 3 always visible on the setup page and driven live by the header box ("Use this
+  header" button removed).
+- Dec 2026 · PR #2: header chips toggle columns as omitted; spec_version 1.1.
+- Dec 2026 · PR #3: omitted columns stay in step 3 with examples and are generated from them (not placeholders).
 
 ## Ideas / roadmap (not committed to – check with Regan)
 
