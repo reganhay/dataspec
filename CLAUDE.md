@@ -1,0 +1,117 @@
+# DataSpec — project handover
+
+DataSpec is a small installable web app (PWA) for building **data structure files** — machine-readable
+descriptions of a dataset that Claude (or a script) can use to generate realistic **fake** data.
+
+- Live: https://dataspec.reganhay.com
+- Repo: https://github.com/reganhay/dataspec (branch `main`)
+- Owner: Regan (reganhay). Main use is on a Samsung DeX setup, where it's installed as a standalone app.
+
+## Why it exists
+
+Regan builds data projects (e.g. survey analysis in Python/Jupyter) that later run on real data on a
+council device. Real data must never be pasted into personal devices or AI tools. DataSpec lets him
+describe the *shape* of a dataset (header + invented examples + rules) so fake data can be generated for
+building and testing, then the finished code runs on real data elsewhere.
+
+**Core principle: the app must never encourage entering real data.** Examples are typed by hand,
+multi-cell pastes into the example grid are blocked, and personal-data columns are flagged. Keep it that way.
+
+## User flow (5 steps in `public/index.html`)
+
+1. **Describe the dataset** – name, what one row represents, realism/relationship rules, row count, locale.
+2. **Paste the header row** – "Use this header" detects the delimiter (tab/comma/semicolon/pipe), shows
+   numbered column chips, flags blank/duplicate names (renamed `column_N` / `name_2`).
+3. **Type made-up examples** – grid of one row per column × N examples (default 3, add/remove).
+4. **Check each column** – inferred type, meaning, rules, null %, unique, personal data. Manual edits to
+   type/rules/unique/personal are remembered (`*Edited` flags) and survive re-analysing.
+5. **Output** – JSON or Markdown preview, Download (`<slug>.dataspec.json|md`), Copy, Save to app.
+
+Sidebar: saved specs (localStorage key `dataspec.saved.v1`), New, Import spec (re-opens a `.dataspec.json`).
+
+## Files
+
+```
+public/
+  index.html            Whole app: HTML + CSS + JS in one file, no build step, no dependencies
+  sw.js                 Service worker – network-first, cache fallback for offline. CACHE name = version
+  manifest.webmanifest  PWA manifest (standalone, dark theme, icons)
+  icon-192.png / icon-512.png   Maskable icons (generated with Pillow – simple grid motif)
+wrangler.jsonc          Cloudflare Worker config: static assets from ./public + custom domain
+README.md               Short public readme
+CLAUDE.md               This file
+```
+
+### Key JS pieces (index.html)
+
+- State: `headers[]`, `exRows[row][col]`, `cols[]` (per-column spec), `currentId`, `view` ('json'|'md').
+- Parsing: `detectDelim()`, `splitLine()` (handles quoted CSV fields).
+- Inference: `inferType(name, values)` uses header-name keywords + regex (`RX`) over all examples.
+  Types: integer, decimal, percentage, currency, boolean, date, datetime, time, email, phone, postcode,
+  url, id, first_name, last_name, full_name, category, text.
+- `suggestRules()` – range from numeric examples, date format, allowed values for categories,
+  `pattern ??###` for IDs (bothify style: `?` letter, `#` digit). `isPII()` flags personal data.
+- `buildSpec()` → JSON spec; `toMarkdown()` → Markdown version; `parseRules()` turns the free-text rules
+  box into `min/max`, `format`, `pattern`, `allowed_values` or `notes`.
+- Saving: `snapshot()` / `restore()` (restore also upgrades old saves that stored raw `ex` text).
+
+## Spec format (spec_version "1.0")
+
+```jsonc
+{
+  "spec_version": "1.0",
+  "dataset": { "name", "description", "row_meaning", "realism_rules", "created" },
+  "file_format": { "type": "csv", "delimiter": ",", "header_row": true, "encoding": "utf-8", "column_order": [] },
+  "columns": [{
+    "name", "type", "description", "example_values": [],
+    // optional, from rules: "min", "max", "format", "pattern", "pattern_key", "allowed_values", "notes"
+    "nullable", "null_percent", "unique", "personal_data", "faker_hint"
+  }],
+  "generation": { "default_rows", "locale", "seed": 42, "personal_data_columns": [], "instructions_for_ai": [] }
+}
+```
+
+If you change the format: bump `spec_version`, keep Import able to read older versions.
+
+## Deployment
+
+- Cloudflare **Workers Builds** watches `main`. Every push runs `npx wrangler deploy` (no build command).
+- `wrangler.jsonc` claims `dataspec.reganhay.com` as a custom domain on each deploy (zone `reganhay.com`
+  is on the same Cloudflare account). Worker name must stay `dataspec` to match the dashboard project.
+- **After changing anything in `public/`, bump `CACHE` in `public/sw.js`** (`dataspec-v2` → `v3`…) so
+  installed copies pick up the new version.
+- Known history: the Cloudflare ↔ GitHub account link broke once ("This project is disconnected from your
+  Git account"). Fix was reconnecting GitHub in Cloudflare, then pushing a **new** commit — builds only fire
+  for pushes made after the connection is restored. Fallback if it breaks again: GitHub Actions with
+  `cloudflare/wrangler-action` and repo secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`
+  (then disable Cloudflare's own builds to avoid double deploys).
+- Optional tidy-up: set `"workers_dev": false` and `"preview_urls": false` in `wrangler.jsonc` to serve
+  only from the custom domain.
+
+## Constraints to respect
+
+- Must work offline and as an installed PWA on Chrome / Samsung Internet (DeX, Android).
+- Single static app, no backend, no build tooling unless there's a real need. No external CDNs
+  (offline + privacy).
+- Data stays in the browser (localStorage). Never add analytics or send spec contents anywhere.
+- GitHub is blocked on Regan's school network – development happens at home / on mobile data or via
+  Claude Code cloud sessions.
+- UK English in the UI; default locale `en_GB`.
+
+## Testing
+
+No test suite yet. Current approach: serve `public/` (`python3 -m http.server`) and drive it with
+Playwright – paste a header, fill example cells, analyse, edit a rule, re-analyse, save/restore, import,
+check no console errors. Worth turning into a proper `tests/` script.
+
+## Ideas / roadmap (not committed to – check with Regan)
+
+- **Generate fake data in the app** (preview 10 rows + CSV download) from the spec, seeded.
+- Export a ready-to-run Python generator script (Faker + pandas) alongside the spec.
+- Per-column distribution hints (e.g. "mostly 3–4", weighted categories) and cross-column rules
+  (year group ↔ date of birth) captured as structured fields, not just free text.
+- Multi-table specs with foreign keys (e.g. pupils ↔ responses).
+- Scottish-education presets: year groups S1–S6, SCN-style IDs, SIMD deciles, SHANARRI indicators.
+- Export/import all saved specs as one backup file (localStorage is per device/browser).
+- Light theme toggle; keyboard shortcuts for the example grid.
+- Automated Playwright tests + GitHub Action to run them before deploy.
